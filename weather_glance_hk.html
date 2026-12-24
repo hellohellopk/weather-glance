@@ -1,0 +1,1294 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>天氣一眼睇 STUDIO — 瑞士海報 × 霓虹賽博 × 香港天氣</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+    }
+    body {
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* =========================================================================
+       THREE COMPLETE VISUAL DESIGN SYSTEMS (Scoped to .app-root, never :root)
+       ========================================================================= */
+
+    /* 1. SWISS INTERNATIONAL POSTER STYLE (極簡瑞士海報風) */
+    .app-root[data-theme="swiss"] {
+      --bg: #f4f1ea;
+      --bg-secondary: #ebe6db;
+      --panel: #f9f7f2;
+      --panel-alt: #efebe0;
+      --ink: #111111;
+      --ink-soft: #44403c;
+      --ink-dim: #736d65;
+      --accent: #e63312;       /* Swiss Vermilion */
+      --accent-2: #0052cc;     /* International Cobalt */
+      --accent-fg: #ffffff;
+      --border: #141414;
+      --border-soft: rgba(17, 17, 17, 0.22);
+      --radius: 0px;
+      --pill-radius: 0px;
+      --shadow: none;
+      --font-body: "Helvetica Neue", Helvetica, "PingFang HK", "Noto Sans HK", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-body);
+    }
+
+    /* 2. DARK NEON CYBERPUNK HUD (暗黑霓虹賽博風) */
+    .app-root[data-theme="cyber"] {
+      --bg: #05070e;
+      --bg-secondary: #0a1020;
+      --panel: rgba(9, 15, 30, 0.86);
+      --panel-alt: rgba(14, 24, 48, 0.78);
+      --ink: #eef9ff;
+      --ink-soft: #9ad8ee;
+      --ink-dim: #5e8ca8;
+      --accent: #00f5ff;       /* Electric Cyan */
+      --accent-2: #ff2a85;     /* Kowloon Magenta */
+      --accent-fg: #031018;
+      --border: rgba(0, 245, 255, 0.42);
+      --border-soft: rgba(0, 245, 255, 0.2);
+      --radius: 6px;
+      --pill-radius: 4px;
+      --shadow: 0 0 24px rgba(0, 245, 255, 0.12), inset 0 0 18px rgba(0, 245, 255, 0.05);
+      --font-body: -apple-system, BlinkMacSystemFont, "PingFang HK", "Noto Sans HK", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      background:
+        radial-gradient(ellipse 75% 45% at 15% 5%, rgba(0, 245, 255, 0.14), transparent 60%),
+        radial-gradient(ellipse 65% 45% at 88% 12%, rgba(255, 42, 133, 0.14), transparent 58%),
+        linear-gradient(180deg, #05070e 0%, #080d1c 55%, #060913 100%);
+      color: var(--ink);
+      font-family: var(--font-body);
+    }
+
+    /* 3. VICTORIA HARBOUR ATMOSPHERIC GLASS (維港毛玻璃) */
+    .app-root[data-theme="glass"] {
+      --bg: #163b8a;
+      --bg-secondary: rgba(255, 255, 255, 0.1);
+      --panel: rgba(255, 255, 255, 0.14);
+      --panel-alt: rgba(255, 255, 255, 0.1);
+      --ink: #ffffff;
+      --ink-soft: rgba(255, 255, 255, 0.82);
+      --ink-dim: rgba(255, 255, 255, 0.64);
+      --accent: #38bdf8;
+      --accent-2: #fb923c;
+      --accent-fg: #08203e;
+      --border: rgba(255, 255, 255, 0.28);
+      --border-soft: rgba(255, 255, 255, 0.18);
+      --radius: 24px;
+      --pill-radius: 999px;
+      --shadow: 0 18px 42px rgba(6, 18, 48, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.36);
+      --font-body: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang HK", "Noto Sans HK", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      background:
+        radial-gradient(ellipse 80% 50% at 16% 6%, rgba(255, 224, 130, 0.32), transparent 58%),
+        radial-gradient(ellipse 70% 48% at 86% 18%, rgba(125, 211, 252, 0.32), transparent 56%),
+        linear-gradient(155deg, #1558c0 0%, #2a6cd9 42%, #3f58c4 76%, #23337c 100%);
+      color: var(--ink);
+      font-family: var(--font-body);
+    }
+
+    .app-root {
+      position: relative;
+      min-height: 100%;
+      width: 100%;
+      transition: background 0.45s ease, color 0.3s ease;
+    }
+
+    /* Subtle Theme Texture Overlays */
+    .cyber-scanlines {
+      display: none;
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 245, 255, 0.025) 0px,
+        rgba(0, 245, 255, 0.025) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+    }
+    .app-root[data-theme="cyber"] .cyber-scanlines { display: block; }
+
+    #bgCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .studio-wrap {
+      position: relative;
+      z-index: 3;
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 18px 16px 40px;
+    }
+
+    /* Adaptive Panel Surface */
+    .panel {
+      position: relative;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      transition: border-color 0.25s ease, background 0.3s ease, border-radius 0.3s ease;
+    }
+
+    .app-root[data-theme="swiss"] .panel {
+      border-width: 1.5px;
+    }
+
+    .app-root[data-theme="glass"] .panel {
+      backdrop-filter: blur(22px) saturate(165%);
+      -webkit-backdrop-filter: blur(22px) saturate(165%);
+    }
+
+    /* Cyber HUD corner brackets */
+    .app-root[data-theme="cyber"] .panel::before,
+    .app-root[data-theme="cyber"] .panel::after {
+      content: "";
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      pointer-events: none;
+      border-color: var(--accent);
+      border-style: solid;
+    }
+    .app-root[data-theme="cyber"] .panel::before {
+      top: -1px; left: -1px;
+      border-width: 2px 0 0 2px;
+    }
+    .app-root[data-theme="cyber"] .panel::after {
+      bottom: -1px; right: -1px;
+      border-width: 0 2px 2px 0;
+      border-color: var(--accent-2);
+    }
+
+    .sub-box {
+      background: var(--panel-alt);
+      border: 1px solid var(--border-soft);
+      border-radius: calc(var(--radius) * 0.65);
+    }
+
+    /* Buttons & Segmented Controls */
+    .ui-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 13px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      color: var(--ink);
+      background: var(--panel-alt);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--pill-radius);
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .ui-btn:hover {
+      border-color: var(--accent);
+    }
+
+    .ui-btn.active {
+      background: var(--accent);
+      color: var(--accent-fg);
+      border-color: var(--accent);
+    }
+
+    .app-root[data-theme="cyber"] .ui-btn.active {
+      box-shadow: 0 0 16px rgba(0, 245, 255, 0.48);
+    }
+
+    .app-root[data-theme="swiss"] .ui-btn {
+      border-color: var(--border);
+    }
+    .app-root[data-theme="swiss"] .ui-btn.active {
+      background: #111111;
+      color: #f4f1ea;
+      border-color: #111111;
+    }
+
+    /* Theme Switcher Tabs */
+    .theme-tabs {
+      display: inline-flex;
+      border: 1.5px solid var(--border);
+      border-radius: var(--pill-radius);
+      overflow: hidden;
+      background: var(--panel-alt);
+    }
+
+    .theme-tab {
+      border: none;
+      background: transparent;
+      color: var(--ink-soft);
+      padding: 8px 13px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      white-space: nowrap;
+    }
+
+    .theme-tab + .theme-tab {
+      border-left: 1px solid var(--border-soft);
+    }
+
+    .theme-tab.active {
+      background: var(--accent);
+      color: var(--accent-fg);
+    }
+
+    .app-root[data-theme="swiss"] .theme-tab.active {
+      background: #e63312;
+      color: #ffffff;
+    }
+
+    /* Editorial Typography */
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hero-temp {
+      font-size: clamp(72px, 11vw, 108px);
+      line-height: 0.9;
+      letter-spacing: -0.05em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .app-root[data-theme="swiss"] .hero-temp {
+      font-weight: 800;
+      letter-spacing: -0.06em;
+    }
+    .app-root[data-theme="cyber"] .hero-temp {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: #00f5ff;
+      text-shadow: 0 0 28px rgba(0, 245, 255, 0.55);
+    }
+    .app-root[data-theme="glass"] .hero-temp {
+      font-weight: 200;
+      text-shadow: 0 8px 26px rgba(6, 18, 48, 0.28);
+    }
+
+    /* Swiss Section Index Tag */
+    .section-index {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    /* Hourly Card */
+    .hour-card {
+      min-width: 78px;
+      padding: 10px 8px;
+      border: 1px solid var(--border-soft);
+      border-radius: calc(var(--radius) * 0.6);
+      background: var(--panel-alt);
+      color: var(--ink);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.16s ease;
+    }
+
+    .hour-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+
+    .hour-card.active {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: var(--accent-fg);
+    }
+
+    .app-root[data-theme="swiss"] .hour-card.active {
+      background: #111111;
+      color: #f4f1ea;
+      border-color: #111111;
+    }
+
+    .app-root[data-theme="cyber"] .hour-card.active {
+      box-shadow: 0 0 18px rgba(0, 245, 255, 0.45);
+    }
+
+    /* Forecast Row */
+    .f-row {
+      width: 100%;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: calc(var(--radius) * 0.6);
+      padding: 10px 10px;
+      color: var(--ink);
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .f-row + .f-row {
+      border-top: 1px solid var(--border-soft);
+    }
+
+    .f-row:hover {
+      background: var(--panel-alt);
+    }
+
+    .f-row.active {
+      background: var(--panel-alt);
+      border-color: var(--accent);
+    }
+
+    /* Scrollbar hiding */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    @keyframes pulseDot {
+      0% { transform: scale(1); opacity: 0.85; }
+      100% { transform: scale(2.2); opacity: 0; }
+    }
+    .pulse-ring {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: pulseDot 2s ease-out infinite;
+    }
+  </style>
+</head>
+<body>
+  <div id="appRoot" class="app-root" data-theme="swiss">
+    <canvas id="bgCanvas" aria-hidden="true"></canvas>
+    <div class="cyber-scanlines" aria-hidden="true"></div>
+
+    <main class="studio-wrap space-y-4">
+      <!-- TOP STUDIO MASTHEAD & THEME SWITCHER -->
+      <header class="panel px-4 py-3.5 sm:px-5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 flex items-center justify-center font-black text-sm shrink-0 mono"
+               style="background:var(--accent);color:var(--accent-fg);border-radius:var(--pill-radius)">
+            HK
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="text-lg sm:text-xl font-extrabold tracking-tight m-0">天氣一眼睇</h1>
+              <span class="mono text-xs font-bold px-2 py-0.5"
+                    style="border:1px solid var(--border-soft);color:var(--ink-soft);border-radius:var(--pill-radius)">
+                HKO 2026.12.24
+              </span>
+            </div>
+            <p class="text-xs m-0 mt-0.5" style="color:var(--ink-dim)">
+              香港實況 ・ 逐時預報 ・ 氣溫走勢 ・ 27 區熱力圖
+            </p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- 3-Way Aesthetic Style Switcher -->
+          <div id="themeTabs" class="theme-tabs" role="tablist" aria-label="切換視覺風格">
+            <button type="button" class="theme-tab active" data-set-theme="swiss" role="tab" aria-selected="true">🇨🇭 瑞士海報</button>
+            <button type="button" class="theme-tab" data-set-theme="cyber" role="tab" aria-selected="false">⚡ 霓虹賽博</button>
+            <button type="button" class="theme-tab" data-set-theme="glass" role="tab" aria-selected="false">🌊 維港玻璃</button>
+          </div>
+          <button id="unitBtn" type="button" class="ui-btn mono" aria-label="切換攝氏或華氏">°C</button>
+        </div>
+      </header>
+
+      <!-- SECTION 01: FULL-WIDTH EDITORIAL HERO PANEL -->
+      <section class="panel p-5 sm:p-6 flex flex-col justify-between min-w-0">
+        <div>
+          <!-- Index & Alert Strip -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3" style="border-bottom:1px solid var(--border-soft)">
+            <span class="section-index">01 / LIVE TELEMETRY &amp; COLD FRONT</span>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="mono text-xs font-bold px-2.5 py-0.5"
+                    style="background:var(--accent);color:var(--accent-fg);border-radius:var(--pill-radius)">
+                急跌 −14°C 預警
+              </span>
+              <span class="mono text-xs" style="color:var(--ink-soft)">● 無生效警告</span>
+            </div>
+          </div>
+
+          <!-- Main Typographic Number + Meta -->
+          <div class="mt-4 grid grid-cols-1 sm:grid-cols-[auto_1fr] gap-5 items-end">
+            <div>
+              <div id="heroLocationTag" class="mono text-xs font-bold uppercase tracking-wider mb-1" style="color:var(--ink-dim)">
+                HONG KONG OBSERVATORY ・ 10:00 HKT
+              </div>
+              <div id="heroTemp" class="hero-temp">22°</div>
+            </div>
+
+            <div class="space-y-2 pb-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span id="heroStation" class="text-xl font-extrabold">香港天文台</span>
+                <span id="heroCond" class="text-sm font-semibold px-2.5 py-0.5"
+                      style="border:1px solid var(--border-soft);border-radius:var(--pill-radius);color:var(--ink-soft)">
+                  部分時間有陽光
+                </span>
+              </div>
+              <p id="heroDesc" class="text-xs sm:text-[13.5px] leading-relaxed m-0" style="color:var(--ink-soft)">
+                一股偏東氣流正影響廣東沿岸。平安夜大致天晴，日間最高約 23°C；冷鋒明日初時橫過華南沿岸，週末急凍至 9°C。
+              </p>
+            </div>
+          </div>
+
+          <!-- 4-Column Architectural Key Metrics -->
+          <div class="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div class="sub-box p-3">
+              <div class="mono text-xs" style="color:var(--ink-dim)">HUMIDITY 濕度</div>
+              <div id="metricHum" class="mono text-xl font-extrabold mt-1">68%</div>
+              <div id="metricHumSub" class="text-xs mt-0.5" style="color:var(--ink-soft)">週日低見 35%</div>
+            </div>
+            <div class="sub-box p-3">
+              <div class="mono text-xs" style="color:var(--ink-dim)">WIND 風勢</div>
+              <div id="metricWind" class="mono text-xl font-extrabold mt-1">E 3–4</div>
+              <div id="metricWindSub" class="text-xs mt-0.5" style="color:var(--ink-soft)">週六高地 8 級</div>
+            </div>
+            <div class="sub-box p-3">
+              <div class="mono text-xs" style="color:var(--ink-dim)">UV / RAIN</div>
+              <div id="metricUv" class="mono text-xl font-extrabold mt-1">UV 2</div>
+              <div id="metricUvSub" class="text-xs mt-0.5" style="color:var(--ink-soft)">強度低・降雨低</div>
+            </div>
+            <div class="sub-box p-3">
+              <div class="mono text-xs" style="color:var(--ink-dim)">DRESS 穿衣</div>
+              <div id="metricDress" class="text-sm font-extrabold mt-1.5 leading-snug">薄長袖外套</div>
+              <div id="metricDressSub" class="text-xs mt-0.5" style="color:var(--ink-soft)">明晚需備羽絨</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Scenario Switcher Strip -->
+        <div class="mt-5 pt-3.5 flex flex-wrap items-center justify-between gap-2" style="border-top:1px solid var(--border-soft)">
+          <span class="mono text-xs font-bold" style="color:var(--ink-dim)">SCENARIO 預報切換</span>
+          <div id="sceneButtons" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <button type="button" class="ui-btn active shrink-0" data-scene="today">今日 22°</button>
+            <button type="button" class="ui-btn shrink-0" data-scene="0">聖誕 14–21°</button>
+            <button type="button" class="ui-btn shrink-0" data-scene="2">週日寒流 9°</button>
+            <button type="button" class="ui-btn shrink-0" data-scene="6">除夕 17–22°</button>
+            <button type="button" class="ui-btn shrink-0" data-scene="7">元旦 15–20°</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 02: HOURLY FORECAST STRIP (逐時預報 36h) -->
+      <section class="panel p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <div class="section-index">02 / HOURLY FORECAST</div>
+            <h2 class="text-base sm:text-lg font-extrabold m-0 mt-0.5">逐時氣溫、降雨與風力預報</h2>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button id="hourTabXmas" type="button" class="ui-btn active" style="padding:6px 11px;font-size:12px">平安夜 → 聖誕夜 (36h)</button>
+            <button id="hourTabFreeze" type="button" class="ui-btn" style="padding:6px 11px;font-size:12px">寒流週末急凍 (36h)</button>
+          </div>
+        </div>
+
+        <!-- Hourly Horizontal Scroll Cards -->
+        <div id="hourlyStrip" class="flex items-stretch gap-2 overflow-x-auto no-scrollbar pb-1.5"></div>
+
+        <!-- Selected Hour Telemetry Bar -->
+        <div id="hourDetailBar" class="mt-3 sub-box px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="hdTime" class="mono font-extrabold px-2 py-0.5" style="background:var(--accent);color:var(--accent-fg);border-radius:var(--pill-radius)">12/24 14:00</span>
+            <span id="hdCond" class="font-bold text-sm">大致天晴</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-4 mono" style="color:var(--ink-soft)">
+            <span>體感 <strong id="hdFeel" style="color:var(--ink)">23°C</strong></span>
+            <span>降雨 <strong id="hdRain" style="color:var(--ink)">5%</strong></span>
+            <span>風力 <strong id="hdWind" style="color:var(--ink)">東風 3級</strong></span>
+            <span>濕度 <strong id="hdRh" style="color:var(--ink)">64%</strong></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 03: 9-DAY THERMAL CLIFF CHART (SVG) -->
+      <section class="panel p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+          <div>
+            <div class="section-index">03 / THERMAL TRAJECTORY</div>
+            <h2 class="text-base sm:text-lg font-extrabold m-0 mt-0.5">九天氣溫曲線與寒流斷崖（23°C → 9°C）</h2>
+          </div>
+          <div class="flex items-center gap-3 mono text-xs font-bold" style="color:var(--ink-soft)">
+            <span class="flex items-center gap-1.5"><i class="w-2.5 h-2.5 inline-block" style="background:var(--accent)"></i> 最高溫</span>
+            <span class="flex items-center gap-1.5"><i class="w-2.5 h-2.5 inline-block" style="background:var(--accent-2)"></i> 最低溫</span>
+          </div>
+        </div>
+        <div class="w-full overflow-x-auto no-scrollbar">
+          <svg id="trendSvg" viewBox="0 0 920 225" class="w-full min-w-[620px] h-auto block" role="img" aria-label="未來九天氣溫走勢曲線"></svg>
+        </div>
+      </section>
+
+      <!-- BOTTOM SPLIT: 27-STATION HK MAP (6) + 9-DAY LIST (6) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <!-- SECTION 04: HK 27-STATION THERMAL MAP -->
+        <section class="panel p-4 sm:p-5 lg:col-span-6 flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <div>
+              <div class="section-index">04 / REGIONAL MATRIX</div>
+              <h2 class="text-base sm:text-lg font-extrabold m-0 mt-0.5">全港 27 區實況溫度地圖</h2>
+            </div>
+            <div class="mono text-xs font-bold" style="color:var(--ink-soft)">19°C — 24°C</div>
+          </div>
+
+          <div id="regionFilters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar mb-3">
+            <button type="button" class="ui-btn active shrink-0" style="padding:5px 10px;font-size:12px" data-region="all">全港</button>
+            <button type="button" class="ui-btn shrink-0" style="padding:5px 10px;font-size:12px" data-region="hk">港島</button>
+            <button type="button" class="ui-btn shrink-0" style="padding:5px 10px;font-size:12px" data-region="kl">九龍</button>
+            <button type="button" class="ui-btn shrink-0" style="padding:5px 10px;font-size:12px" data-region="nt">新界</button>
+            <button type="button" class="ui-btn shrink-0" style="padding:5px 10px;font-size:12px" data-region="is">離島</button>
+          </div>
+
+          <div class="sub-box p-2 overflow-hidden">
+            <svg id="hkMap" viewBox="0 0 540 370" class="w-full h-auto block" role="img" aria-label="香港27區氣溫分佈地圖"></svg>
+          </div>
+
+          <div class="mt-3 sub-box px-3.5 py-2.5 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="mono text-xs" style="color:var(--ink-dim)">SELECTED STATION</div>
+              <div id="mapSelectedName" class="text-sm font-extrabold truncate">香港天文台（九龍・尖沙咀）</div>
+            </div>
+            <div id="mapSelectedTemp" class="mono text-2xl font-extrabold shrink-0" style="color:var(--accent)">22°C</div>
+          </div>
+
+          <div id="stationGrid" class="mt-2.5 grid grid-cols-3 sm:grid-cols-4 gap-1.5 max-h-[156px] overflow-y-auto pr-0.5"></div>
+        </section>
+
+        <!-- SECTION 05: 9-DAY DETAILED FORECAST -->
+        <section class="panel p-4 sm:p-5 lg:col-span-6 flex flex-col">
+          <div class="flex items-center justify-between gap-2 mb-2.5">
+            <div>
+              <div class="section-index">05 / 9-DAY OUTLOOK</div>
+              <h2 class="text-base sm:text-lg font-extrabold m-0 mt-0.5">未來九天預報明細</h2>
+            </div>
+            <span class="mono text-xs font-bold" style="color:var(--ink-soft)">12/25 — 01/02</span>
+          </div>
+          <div id="forecastList" class="flex-1"></div>
+        </section>
+      </div>
+
+      <!-- FOOTER -->
+      <footer class="pt-2 pb-1 flex flex-wrap items-center justify-between gap-2 mono text-xs" style="color:var(--ink-dim)">
+        <span>DATA: HONG KONG OBSERVATORY (2026-12-24 10:00 / 11:30 HKT)</span>
+        <span>INSPIRED BY HELLOHELLOPK/WEATHER-GLANCE</span>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. REAL HONG KONG OBSERVATORY DATA (2026-12-24)
+    // =========================================================================
+    const STATIONS = [
+      { name: '香港天文台', area: '九龍・尖沙咀', region: 'kl', temp: 22, lat: 22.302, lon: 114.174 },
+      { name: '京士柏', area: '九龍・油尖旺', region: 'kl', temp: 23, lat: 22.312, lon: 114.173 },
+      { name: '香港公園', area: '港島・金鐘', region: 'hk', temp: 22, lat: 22.278, lon: 114.162 },
+      { name: '跑馬地', area: '港島・灣仔', region: 'hk', temp: 24, lat: 22.270, lon: 114.183 },
+      { name: '黃竹坑', area: '港島・南區', region: 'hk', temp: 24, lat: 22.248, lon: 114.174 },
+      { name: '赤柱', area: '港島・南區', region: 'hk', temp: 22, lat: 22.214, lon: 114.219 },
+      { name: '筲箕灣', area: '港島・東區', region: 'hk', temp: 22, lat: 22.282, lon: 114.236 },
+      { name: '深水埗', area: '九龍・深水埗', region: 'kl', temp: 23, lat: 22.336, lon: 114.137 },
+      { name: '九龍城', area: '九龍・九龍城', region: 'kl', temp: 23, lat: 22.335, lon: 114.185 },
+      { name: '黃大仙', area: '九龍・黃大仙', region: 'kl', temp: 23, lat: 22.339, lon: 114.205 },
+      { name: '觀塘', area: '九龍・觀塘', region: 'kl', temp: 23, lat: 22.319, lon: 114.225 },
+      { name: '啟德跑道公園', area: '九龍・啟德', region: 'kl', temp: 23, lat: 22.309, lon: 114.213 },
+      { name: '沙田', area: '新界・沙田', region: 'nt', temp: 22, lat: 22.402, lon: 114.210 },
+      { name: '大埔', area: '新界・大埔', region: 'nt', temp: 22, lat: 22.446, lon: 114.179 },
+      { name: '大美督', area: '新界・大埔', region: 'nt', temp: 21, lat: 22.475, lon: 114.238 },
+      { name: '將軍澳', area: '新界・西貢', region: 'nt', temp: 23, lat: 22.316, lon: 114.256 },
+      { name: '西貢', area: '新界・西貢', region: 'nt', temp: 22, lat: 22.376, lon: 114.274 },
+      { name: '青衣', area: '新界・葵青', region: 'nt', temp: 22, lat: 22.344, lon: 114.110 },
+      { name: '荃灣城門谷', area: '新界・荃灣', region: 'nt', temp: 22, lat: 22.376, lon: 114.127 },
+      { name: '荃灣可觀', area: '新界・荃灣', region: 'nt', temp: 20, lat: 22.384, lon: 114.108 },
+      { name: '屯門', area: '新界・屯門', region: 'nt', temp: 21, lat: 22.386, lon: 113.964 },
+      { name: '元朗公園', area: '新界・元朗', region: 'nt', temp: 21, lat: 22.441, lon: 114.018 },
+      { name: '流浮山', area: '新界・元朗', region: 'nt', temp: 19, lat: 22.469, lon: 113.984 },
+      { name: '石崗', area: '新界・元朗', region: 'nt', temp: 21, lat: 22.436, lon: 114.085 },
+      { name: '打鼓嶺', area: '新界・北區', region: 'nt', temp: 21, lat: 22.529, lon: 114.157 },
+      { name: '赤鱲角', area: '離島・機場', region: 'is', temp: 19, lat: 22.309, lon: 113.922 },
+      { name: '長洲', area: '離島・長洲', region: 'is', temp: 21, lat: 22.201, lon: 114.027 }
+    ];
+
+    const FORECAST = [
+      {
+        date: '12/25', full: '12月25日', wk: '週五', hol: '聖誕節',
+        min: 14, max: 21, minrh: 60, maxrh: 85, psr: '低',
+        windCode: 'N 4–6', wind: '北風4至5級，稍後離岸間中6級，高地達7級。',
+        cond: '短暫陽光・稍後顯著降溫',
+        desc: '短暫時間有陽光，早上有一兩陣微雨，稍後氣溫顯著下降。',
+        dress: '防風厚外套', dressSub: '晚間急降至 14°C'
+      },
+      {
+        date: '12/26', full: '12月26日', wk: '週六', hol: '拆禮物日',
+        min: 12, max: 15, minrh: 40, maxrh: 60, psr: '低',
+        windCode: 'N 5–8', wind: '北風5級，離岸間中6級，高地達8級。',
+        cond: '早晚寒冷・漸轉天晴乾燥',
+        desc: '早晚寒冷，初時多雲，漸轉天晴乾燥。北風強勁。',
+        dress: '羽絨＋防風層', dressSub: '風寒體感更凍'
+      },
+      {
+        date: '12/27', full: '12月27日', wk: '週日', hol: '',
+        min: 9, max: 15, minrh: 35, maxrh: 55, psr: '低',
+        windCode: 'NE 4–6', wind: '北至東北風4至5級，初時離岸及高地間中6級。',
+        cond: '早上寒冷・非常乾燥',
+        desc: '早上寒冷（市區 9°C、新界嚴寒），天晴，日間非常乾燥。',
+        dress: '厚羽絨＋頸巾', dressSub: '加強皮膚補濕'
+      },
+      {
+        date: '12/28', full: '12月28日', wk: '週一', hol: '',
+        min: 12, max: 17, minrh: 55, maxrh: 75, psr: '低',
+        windCode: 'NE 4', wind: '東北風4級。',
+        cond: '初時寒冷・稍後多雲',
+        desc: '初時天晴寒冷，日間乾燥，稍後漸轉多雲。',
+        dress: '洋蔥式厚穿搭', dressSub: '上班清晨仍寒冷'
+      },
+      {
+        date: '12/29', full: '12月29日', wk: '週二', hol: '',
+        min: 16, max: 21, minrh: 65, maxrh: 85, psr: '低',
+        windCode: 'ENE 4', wind: '東至東北風4級。',
+        cond: '大致多雲・氣溫回升',
+        desc: '大致多雲，早晚有一兩陣微雨，日間部分時間天色明朗。',
+        dress: '長袖＋針織衫', dressSub: '備輕便摺傘'
+      },
+      {
+        date: '12/30', full: '12月30日', wk: '週三', hol: '',
+        min: 19, max: 22, minrh: 65, maxrh: 85, psr: '低',
+        windCode: 'E 3–4', wind: '東風3至4級。',
+        cond: '和暖多雲・間有明朗',
+        desc: '大致多雲，早晚有一兩陣微雨，日間部分時間天色明朗。',
+        dress: '輕便長袖春裝', dressSub: '體感溫和濕潤'
+      },
+      {
+        date: '12/31', full: '12月31日', wk: '週四', hol: '除夕',
+        min: 17, max: 22, minrh: 65, maxrh: 85, psr: '低',
+        windCode: 'NE 3–5', wind: '東北風3至4級，晚上5級。',
+        cond: '短暫陽光・除夕夜轉涼',
+        desc: '短暫時間有陽光，初時有一兩陣微雨，晚上轉涼。',
+        dress: '外套備除夕夜', dressSub: '維港倒數風力增強'
+      },
+      {
+        date: '1/1', full: '1月1日', wk: '週五', hol: '元旦',
+        min: 15, max: 20, minrh: 55, maxrh: 75, psr: '低',
+        windCode: 'NNE 4–5', wind: '北至東北風4至5級。',
+        cond: '早晚清涼・日間陽光',
+        desc: '大致多雲，早晚清涼，日間乾燥及部分時間有陽光。',
+        dress: '長袖＋輕風褸', dressSub: '日間適合郊遊'
+      },
+      {
+        date: '1/2', full: '1月2日', wk: '週六', hol: '',
+        min: 14, max: 19, minrh: 50, maxrh: 70, psr: '低',
+        windCode: 'NNE 4–5', wind: '北至東北風4至5級。',
+        cond: '乾燥有陽光・早上清涼',
+        desc: '乾燥及部分時間有陽光，早上相當清涼。',
+        dress: '防風薄棉外套', dressSub: '早晚溫差約 5°C'
+      }
+    ];
+
+    // Detailed Hourly Forecast Sets (grounded in HKO 24–27 Dec progression)
+    const HOURLY_SETS = {
+      xmas: [
+        { day: '12/24', hr: '14:00', temp: 23, feel: 23, rain: 5,  rh: 64, wind: '東風 3級', icon: '⛅', cond: '部分時間有陽光' },
+        { day: '12/24', hr: '16:00', temp: 22, feel: 22, rain: 5,  rh: 66, wind: '東風 3級', icon: '🌤️', cond: '大致天晴' },
+        { day: '12/24', hr: '18:00', temp: 21, feel: 21, rain: 10, rh: 70, wind: '東北風 3級', icon: '🌙', cond: '天色漸暗・微涼' },
+        { day: '12/24', hr: '20:00', temp: 20, feel: 20, rain: 10, rh: 73, wind: '東北風 3級', icon: '☁️', cond: '平安夜多雲舒適' },
+        { day: '12/24', hr: '22:00', temp: 19, feel: 19, rain: 15, rh: 76, wind: '東北風 4級', icon: '☁️', cond: '雲量漸增' },
+        { day: '12/25', hr: '00:00', temp: 19, feel: 18, rain: 20, rh: 78, wind: '北風 4級', icon: '☁️', cond: '冷鋒逼近廣東沿岸' },
+        { day: '12/25', hr: '03:00', temp: 18, feel: 17, rain: 30, rh: 82, wind: '北風 4–5級', icon: '🌦️', cond: '冷鋒過境・一兩陣微雨' },
+        { day: '12/25', hr: '06:00', temp: 18, feel: 16, rain: 30, rh: 84, wind: '北風 5級', icon: '🌦️', cond: '聖誕清晨微雨轉北風' },
+        { day: '12/25', hr: '09:00', temp: 19, feel: 17, rain: 20, rh: 76, wind: '北風 5級', icon: '⛅', cond: '短暫時間有陽光' },
+        { day: '12/25', hr: '12:00', temp: 21, feel: 19, rain: 10, rh: 68, wind: '北風 5級', icon: '⛅', cond: '日間最高約 21°C' },
+        { day: '12/25', hr: '15:00', temp: 19, feel: 17, rain: 10, rh: 64, wind: '北風 5級', icon: '💨', cond: '北風增強・開始降溫' },
+        { day: '12/25', hr: '18:00', temp: 17, feel: 14, rain: 10, rh: 62, wind: '北風 5–6級', icon: '💨', cond: '氣溫顯著下降' },
+        { day: '12/25', hr: '21:00', temp: 15, feel: 12, rain: 5,  rh: 60, wind: '北風 6級', icon: '❄️', cond: '聖誕夜顯著轉冷' },
+        { day: '12/25', hr: '23:00', temp: 14, feel: 11, rain: 5,  rh: 58, wind: '北風 6級', icon: '❄️', cond: '寒氣南下・風勢頗大' }
+      ],
+      freeze: [
+        { day: '12/26', hr: '03:00', temp: 13, feel: 9,  rain: 5, rh: 56, wind: '北風 5–6級', icon: '❄️', cond: '寒冷多雲・大北風' },
+        { day: '12/26', hr: '06:00', temp: 12, feel: 8,  rain: 5, rh: 54, wind: '北風 5級 高地8級', icon: '🥶', cond: '早上寒冷・風寒明顯' },
+        { day: '12/26', hr: '09:00', temp: 13, feel: 10, rain: 5, rh: 48, wind: '北風 5級', icon: '⛅', cond: '漸轉天晴乾燥' },
+        { day: '12/26', hr: '12:00', temp: 15, feel: 12, rain: 0, rh: 43, wind: '北風 5級', icon: '☀️', cond: '天晴乾燥・日間最高 15°C' },
+        { day: '12/26', hr: '15:00', temp: 15, feel: 12, rain: 0, rh: 40, wind: '北風 5級', icon: '☀️', cond: '陽光充沛但吹強北風' },
+        { day: '12/26', hr: '18:00', temp: 13, feel: 10, rain: 0, rh: 42, wind: '北風 5級', icon: '🌙', cond: '入夜迅速轉寒' },
+        { day: '12/26', hr: '21:00', temp: 11, feel: 8,  rain: 0, rh: 45, wind: '北風 5級', icon: '❄️', cond: '晚間寒冷乾燥' },
+        { day: '12/27', hr: '00:00', temp: 10, feel: 7,  rain: 0, rh: 46, wind: '北至東北 5級', icon: '❄️', cond: '輻射冷卻加劇' },
+        { day: '12/27', hr: '03:00', temp: 9,  feel: 6,  rain: 0, rh: 48, wind: '北至東北 4–5級', icon: '🥶', cond: '市區 9°C・新界嚴寒' },
+        { day: '12/27', hr: '06:00', temp: 9,  feel: 6,  rain: 0, rh: 50, wind: '北至東北 4–5級', icon: '🥶', cond: '今波寒流最低點' },
+        { day: '12/27', hr: '09:00', temp: 12, feel: 10, rain: 0, rh: 42, wind: '東北風 4級', icon: '☀️', cond: '天晴・非常乾燥' },
+        { day: '12/27', hr: '12:00', temp: 14, feel: 13, rain: 0, rh: 36, wind: '東北風 4級', icon: '☀️', cond: '晴朗乾燥（濕度 36%）' },
+        { day: '12/27', hr: '15:00', temp: 15, feel: 14, rain: 0, rh: 35, wind: '東北風 4級', icon: '☀️', cond: '日間最高 15°C' },
+        { day: '12/27', hr: '18:00', temp: 13, feel: 11, rain: 0, rh: 42, wind: '東北風 4級', icon: '🌙', cond: '傍晚清寒' }
+      ]
+    };
+
+    // =========================================================================
+    // 2. APPLICATION STATE
+    // =========================================================================
+    const state = {
+      theme: 'swiss',        // 'swiss' | 'cyber' | 'glass'
+      manualTheme: false,
+      unit: 'C',
+      selectedStation: '香港天文台',
+      activeScene: 'today',  // 'today' | '0'..'8'
+      regionFilter: 'all',
+      hourSet: 'xmas',
+      selectedHourIdx: 0
+    };
+
+    function fmtT(c, withUnit = false) {
+      const v = state.unit === 'C' ? Math.round(c) : Math.round(c * 9 / 5 + 32);
+      return withUnit ? `${v}°${state.unit}` : `${v}°`;
+    }
+
+    function themeColors() {
+      if (state.theme === 'swiss') {
+        return {
+          hi: '#e63312', lo: '#0052cc', bandTop: 'rgba(230,51,18,0.16)', bandBot: 'rgba(0,82,204,0.08)',
+          grid: 'rgba(17,17,17,0.12)', text: '#111111', soft: '#57534e',
+          landFill: '#e5dfd1', landStroke: '#141414', activeBg: 'rgba(230,51,18,0.1)',
+          calloutBg: '#111111', calloutStroke: '#111111', calloutText: '#f4f1ea',
+          radarBg: '#101418', radarRing: 'rgba(255,255,255,0.2)', radarSweep: 'rgba(230,51,18,0.45)',
+          radarAccent: '#e63312', radarFront: '#38bdf8'
+        };
+      }
+      if (state.theme === 'cyber') {
+        return {
+          hi: '#ff2a85', lo: '#00f5ff', bandTop: 'rgba(255,42,133,0.24)', bandBot: 'rgba(0,245,255,0.1)',
+          grid: 'rgba(0,245,255,0.14)', text: '#eef9ff', soft: '#7ec8e3',
+          landFill: 'rgba(0,245,255,0.08)', landStroke: 'rgba(0,245,255,0.55)', activeBg: 'rgba(0,245,255,0.12)',
+          calloutBg: '#061326', calloutStroke: '#00f5ff', calloutText: '#00f5ff',
+          radarBg: '#040812', radarRing: 'rgba(0,245,255,0.24)', radarSweep: 'rgba(0,245,255,0.45)',
+          radarAccent: '#00f5ff', radarFront: '#ff2a85'
+        };
+      }
+      return {
+        hi: '#fb923c', lo: '#38bdf8', bandTop: 'rgba(251,146,60,0.34)', bandBot: 'rgba(56,189,248,0.08)',
+        grid: 'rgba(255,255,255,0.14)', text: '#ffffff', soft: 'rgba(255,255,255,0.78)',
+        landFill: 'rgba(255,255,255,0.14)', landStroke: 'rgba(255,255,255,0.4)', activeBg: 'rgba(255,255,255,0.14)',
+        calloutBg: 'rgba(10,26,58,0.88)', calloutStroke: '#7dd3fc', calloutText: '#e0f2fe',
+        radarBg: '#081833', radarRing: 'rgba(125,211,252,0.25)', radarSweep: 'rgba(56,189,248,0.42)',
+        radarAccent: '#38bdf8', radarFront: '#67e8f9'
+      };
+    }
+
+    function thermalDotColor(t) {
+      if (state.theme === 'swiss') {
+        if (t <= 20) return '#0052cc';
+        if (t <= 22) return '#111111';
+        return '#e63312';
+      }
+      if (state.theme === 'cyber') {
+        if (t <= 20) return '#00f5ff';
+        if (t <= 22) return '#a855f7';
+        return '#ff2a85';
+      }
+      const f = Math.max(0, Math.min(1, (t - 19) / 5));
+      return `hsl(${Math.round(205 - f * 180)}, 92%, 60%)`;
+    }
+
+    // =========================================================================
+    // 3. BACKGROUND CANVAS (Swiss Grid / Cyber Matrix / Atmospheric Sky)
+    // =========================================================================
+    const bgCanvas = document.getElementById('bgCanvas');
+    const bgCtx = bgCanvas.getContext('2d');
+    let bgDots = [];
+
+    function resizeBg() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      bgCanvas.width = Math.floor(window.innerWidth * dpr);
+      bgCanvas.height = Math.floor(window.innerHeight * dpr);
+      bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      bgDots = Array.from({ length: 42 }, () => ({
+        x: Math.random() * window.innerWidth,
+        y: Math.random() * window.innerHeight,
+        vx: (Math.random() - 0.5) * 0.4,
+        vy: Math.random() * 0.45 + 0.15,
+        r: Math.random() * 2 + 1
+      }));
+    }
+
+    function drawBg(ts) {
+      const w = window.innerWidth, h = window.innerHeight;
+      bgCtx.clearRect(0, 0, w, h);
+
+      if (state.theme === 'swiss') {
+        // Subtle architectural Swiss poster registration grid
+        bgCtx.strokeStyle = 'rgba(17, 17, 17, 0.045)';
+        bgCtx.lineWidth = 1;
+        const step = 64;
+        for (let x = 0; x < w; x += step) {
+          bgCtx.beginPath(); bgCtx.moveTo(x, 0); bgCtx.lineTo(x, h); bgCtx.stroke();
+        }
+        for (let y = 0; y < h; y += step) {
+          bgCtx.beginPath(); bgCtx.moveTo(0, y); bgCtx.lineTo(w, y); bgCtx.stroke();
+        }
+      } else if (state.theme === 'cyber') {
+        // Perspective subtle cyber grid + drifting neon data motes
+        bgCtx.strokeStyle = 'rgba(0, 245, 255, 0.05)';
+        bgCtx.lineWidth = 1;
+        const step = 52;
+        const shift = (ts * 0.012) % step;
+        for (let x = 0; x < w; x += step) {
+          bgCtx.beginPath(); bgCtx.moveTo(x, 0); bgCtx.lineTo(x, h); bgCtx.stroke();
+        }
+        for (let y = shift; y < h; y += step) {
+          bgCtx.beginPath(); bgCtx.moveTo(0, y); bgCtx.lineTo(w, y); bgCtx.stroke();
+        }
+        for (let i = 0; i < bgDots.length; i++) {
+          const p = bgDots[i];
+          p.y += p.vy;
+          if (p.y > h) { p.y = -4; p.x = Math.random() * w; }
+          bgCtx.fillStyle = i % 3 === 0 ? 'rgba(255,42,133,0.45)' : 'rgba(0,245,255,0.45)';
+          bgCtx.fillRect(p.x, p.y, p.r, p.r * 3);
+        }
+      } else {
+        // Soft atmospheric light puffs
+        for (const p of bgDots) {
+          p.x += 0.22;
+          if (p.x > w + 40) p.x = -40;
+          const g = bgCtx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 24);
+          g.addColorStop(0, 'rgba(255,255,255,0.08)');
+          g.addColorStop(1, 'rgba(255,255,255,0)');
+          bgCtx.fillStyle = g;
+          bgCtx.beginPath();
+          bgCtx.arc(p.x, p.y, p.r * 24, 0, Math.PI * 2);
+          bgCtx.fill();
+        }
+      }
+    }
+
+    // =========================================================================
+    // 4. RENDERERS (HERO, HOURLY, TREND CHART, 27-STATION MAP, 9-DAY LIST)
+    // =========================================================================
+    function renderHero() {
+      const station = STATIONS.find((s) => s.name === state.selectedStation) || STATIONS[0];
+      const locTag = document.getElementById('heroLocationTag');
+      const tempEl = document.getElementById('heroTemp');
+      const stEl = document.getElementById('heroStation');
+      const condEl = document.getElementById('heroCond');
+      const descEl = document.getElementById('heroDesc');
+      const mHum = document.getElementById('metricHum');
+      const mHumSub = document.getElementById('metricHumSub');
+      const mWind = document.getElementById('metricWind');
+      const mWindSub = document.getElementById('metricWindSub');
+      const mUv = document.getElementById('metricUv');
+      const mUvSub = document.getElementById('metricUvSub');
+      const mDress = document.getElementById('metricDress');
+      const mDressSub = document.getElementById('metricDressSub');
+
+      if (state.activeScene === 'today') {
+        locTag.textContent = `${station.area} ・ 12/24 10:00 HKT 實況`;
+        tempEl.textContent = fmtT(station.temp);
+        stEl.textContent = station.name;
+        condEl.textContent = `部分時間有陽光・最高 ${fmtT(23)}`;
+        descEl.textContent = '一股偏東氣流正影響廣東沿岸。本港今日大致天晴，早晚部分時間多雲；一道冷鋒將於明日（聖誕節）初時橫過華南沿岸，週末急降至 9°C。';
+        mHum.textContent = '68%';
+        mHumSub.textContent = '週日急降至 35%';
+        mWind.textContent = 'E 3–4';
+        mWindSub.textContent = '週六高地達 8 級';
+        mUv.textContent = 'UV 2';
+        mUvSub.textContent = '強度低・降雨低';
+        mDress.textContent = '薄長袖外套';
+        mDressSub.textContent = '平安夜舒適宜人';
+      } else {
+        const d = FORECAST[Number(state.activeScene)];
+        locTag.textContent = `HKO 9-DAY FORECAST ・ ${d.full} ${d.wk}${d.hol ? ` (${d.hol})` : ''}`;
+        tempEl.textContent = `${fmtT(d.min)}–${fmtT(d.max)}`;
+        stEl.textContent = `${d.full} ${d.wk}`;
+        condEl.textContent = d.cond;
+        descEl.textContent = `${d.desc} ${d.wind}`;
+        mHum.textContent = `${d.minrh}–${d.maxrh}%`;
+        mHumSub.textContent = d.minrh <= 40 ? '非常乾燥注意補濕' : '相對濕度適中';
+        mWind.textContent = d.windCode;
+        mWindSub.textContent = d.min <= 12 ? '北風強勁體感更寒' : '風勢和緩';
+        mUv.textContent = `降雨 ${d.psr}`;
+        mUvSub.textContent = `日夜溫差 ${state.unit === 'C' ? d.max - d.min : Math.round((d.max - d.min) * 9 / 5)}°`;
+        mDress.textContent = d.dress;
+        mDressSub.textContent = d.dressSub;
+      }
+
+      document.querySelectorAll('#sceneButtons [data-scene]').forEach((b) => {
+        b.classList.toggle('active', b.getAttribute('data-scene') === String(state.activeScene));
+      });
+    }
+
+    function renderHourly() {
+      const list = HOURLY_SETS[state.hourSet];
+      if (state.selectedHourIdx >= list.length) state.selectedHourIdx = 0;
+      const strip = document.getElementById('hourlyStrip');
+      const minT = Math.min(...list.map((h) => h.temp));
+      const maxT = Math.max(...list.map((h) => h.temp));
+      const span = Math.max(1, maxT - minT);
+
+      strip.innerHTML = list.map((h, i) => {
+        const active = i === state.selectedHourIdx;
+        const barH = Math.round(14 + ((h.temp - minT) / span) * 32);
+        const showDay = i === 0 || list[i - 1].day !== h.day;
+        return `
+          <button type="button" class="hour-card ${active ? 'active' : ''}" data-hour-idx="${i}">
+            <span class="mono text-xs font-bold" style="opacity:${showDay ? 1 : 0.72}">${showDay ? h.day : h.hr}</span>
+            ${showDay ? `<span class="mono text-xs" style="opacity:0.75">${h.hr}</span>` : `<span class="mono text-xs" style="opacity:0.45">&nbsp;</span>`}
+            <span class="text-lg leading-none">${h.icon}</span>
+            <div class="w-3 h-[48px] flex items-end justify-center">
+              <span class="w-2 rounded-full" style="height:${barH}px;background:${active ? 'currentColor' : h.temp <= 12 ? '#38bdf8' : 'var(--accent)'};opacity:${active ? 0.9 : 0.78}"></span>
+            </div>
+            <span class="mono text-sm font-extrabold">${fmtT(h.temp)}</span>
+            <span class="mono text-xs" style="opacity:0.75">💧${h.rain}%</span>
+          </button>`;
+      }).join('');
+
+      strip.querySelectorAll('[data-hour-idx]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.selectedHourIdx = Number(btn.getAttribute('data-hour-idx'));
+          renderHourly();
+        });
+      });
+
+      const cur = list[state.selectedHourIdx];
+      document.getElementById('hdTime').textContent = `${cur.day} ${cur.hr}`;
+      document.getElementById('hdCond').textContent = cur.cond;
+      document.getElementById('hdFeel').textContent = fmtT(cur.feel, true);
+      document.getElementById('hdRain').textContent = `${cur.rain}%`;
+      document.getElementById('hdWind').textContent = cur.wind;
+      document.getElementById('hdRh').textContent = `${cur.rh}%`;
+
+      document.getElementById('hourTabXmas').classList.toggle('active', state.hourSet === 'xmas');
+      document.getElementById('hourTabFreeze').classList.toggle('active', state.hourSet === 'freeze');
+    }
+
+    function smoothPath(pts) {
+      let d = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const cx = (pts[i].x + pts[i + 1].x) / 2;
+        d += ` C ${cx.toFixed(1)} ${pts[i].y.toFixed(1)}, ${cx.toFixed(1)} ${pts[i + 1].y.toFixed(1)}, ${pts[i + 1].x.toFixed(1)} ${pts[i + 1].y.toFixed(1)}`;
+      }
+      return d;
+    }
+
+    function renderTrendChart() {
+      const svg = document.getElementById('trendSvg');
+      const tc = themeColors();
+      const items = [
+        { key: 'today', label: '今日', sub: '平安夜', min: 19, max: 23 },
+        ...FORECAST.map((d, i) => ({ key: String(i), label: d.date, sub: d.hol || d.wk, min: d.min, max: d.max }))
+      ];
+
+      const W = 920, H = 225, padL = 44, padR = 42, padT = 40, padB = 46;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const xAt = (i) => padL + (i / (items.length - 1)) * plotW;
+      const yAt = (t) => padT + (1 - (t - 7) / 18) * plotH;
+
+      const hiPts = items.map((d, i) => ({ x: xAt(i), y: yAt(d.max), ...d }));
+      const loPts = items.map((d, i) => ({ x: xAt(i), y: yAt(d.min), ...d }));
+      const hiPath = smoothPath(hiPts);
+      const loPath = smoothPath(loPts);
+
+      const loRev = [...loPts].reverse();
+      let area = hiPath + ` L ${loRev[0].x.toFixed(1)} ${loRev[0].y.toFixed(1)}`;
+      for (let i = 0; i < loRev.length - 1; i++) {
+        const cx = (loRev[i].x + loRev[i + 1].x) / 2;
+        area += ` C ${cx.toFixed(1)} ${loRev[i].y.toFixed(1)}, ${cx.toFixed(1)} ${loRev[i + 1].y.toFixed(1)}, ${loRev[i + 1].x.toFixed(1)} ${loRev[i + 1].y.toFixed(1)}`;
+      }
+      area += ' Z';
+
+      const grid = [10, 15, 20].map((t) => {
+        const y = yAt(t).toFixed(1);
+        return `
+          <line x1="${padL - 8}" y1="${y}" x2="${W - padR + 8}" y2="${y}" stroke="${tc.grid}" stroke-dasharray="4 5" />
+          <text x="6" y="${Number(y) + 4}" fill="${tc.soft}" font-size="12" font-family="ui-monospace,Menlo,monospace">${fmtT(t)}</text>`;
+      }).join('');
+
+      const trough = loPts[3];
+      const callout = `
+        <g>
+          <rect x="${(trough.x - 58).toFixed(1)}" y="${(trough.y - 42).toFixed(1)}" width="116" height="24" rx="${state.theme === 'swiss' ? 0 : 12}"
+                fill="${tc.calloutBg}" stroke="${tc.calloutStroke}" stroke-width="1.2" />
+          <text x="${trough.x.toFixed(1)}" y="${(trough.y - 26).toFixed(1)}" text-anchor="middle" fill="${tc.calloutText}" font-size="12" font-weight="700">
+            ❄️ 寒流急跌 −14°
+          </text>
+        </g>`;
+
+      const nodes = items.map((d, i) => {
+        const active = String(state.activeScene) === d.key;
+        const hx = hiPts[i].x.toFixed(1), hy = hiPts[i].y.toFixed(1);
+        const lx = loPts[i].x.toFixed(1), ly = loPts[i].y.toFixed(1);
+        return `
+          <g class="cursor-pointer" data-chart-key="${d.key}">
+            ${active ? `<rect x="${(hiPts[i].x - 32).toFixed(1)}" y="${padT - 24}" width="64" height="${plotH + 62}" rx="${state.theme === 'swiss' ? 0 : 14}" fill="${tc.activeBg}" stroke="${tc.hi}" stroke-width="1" />` : ''}
+            <line x1="${hx}" y1="${hy}" x2="${lx}" y2="${ly}" stroke="${tc.grid}" stroke-width="${active ? 2 : 1}" />
+            <circle cx="${hx}" cy="${hy}" r="${active ? 6 : 4.5}" fill="${tc.hi}" stroke="${state.theme === 'swiss' ? '#f4f1ea' : '#ffffff'}" stroke-width="2" />
+            <circle cx="${lx}" cy="${ly}" r="${active ? 6 : 4.5}" fill="${tc.lo}" stroke="${state.theme === 'swiss' ? '#f4f1ea' : '#ffffff'}" stroke-width="2" />
+            <text x="${hx}" y="${(hiPts[i].y - 11).toFixed(1)}" text-anchor="middle" fill="${tc.text}" font-size="13" font-weight="700" font-family="ui-monospace,Menlo,monospace">${fmtT(d.max)}</text>
+            <text x="${lx}" y="${(loPts[i].y + 18).toFixed(1)}" text-anchor="middle" fill="${tc.lo}" font-size="13" font-weight="700" font-family="ui-monospace,Menlo,monospace">${fmtT(d.min)}</text>
+            <text x="${hx}" y="${H - 22}" text-anchor="middle" fill="${tc.text}" font-size="12" font-weight="${active ? '800' : '600'}">${d.label}</text>
+            <text x="${hx}" y="${H - 6}" text-anchor="middle" fill="${tc.soft}" font-size="12">${d.sub}</text>
+          </g>`;
+      }).join('');
+
+      svg.innerHTML = `
+        <defs>
+          <linearGradient id="dynBand" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="${tc.bandTop}" />
+            <stop offset="100%" stop-color="${tc.bandBot}" />
+          </linearGradient>
+        </defs>
+        ${grid}
+        <path d="${area}" fill="url(#dynBand)" />
+        <path d="${hiPath}" fill="none" stroke="${tc.hi}" stroke-width="2.8" stroke-linecap="round" />
+        <path d="${loPath}" fill="none" stroke="${tc.lo}" stroke-width="2.8" stroke-linecap="round" />
+        ${callout}
+        ${nodes}
+      `;
+
+      svg.querySelectorAll('[data-chart-key]').forEach((el) => {
+        el.addEventListener('click', () => {
+          state.activeScene = el.getAttribute('data-chart-key');
+          renderAll();
+        });
+      });
+    }
+
+    // Hong Kong Lat/Lon Map Projection
+    function projectHK(lat, lon) {
+      return [((lon - 113.84) / 0.52) * 500 + 20, (1 - (lat - 22.16) / 0.41) * 330 + 20];
+    }
+
+    const HK_SHAPES = [
+      [[22.52,113.99],[22.55,114.12],[22.55,114.23],[22.49,114.30],[22.45,114.34],[22.39,114.36],[22.34,114.30],[22.29,114.29],[22.29,114.24],[22.31,114.21],[22.29,114.17],[22.32,114.15],[22.34,114.12],[22.36,114.07],[22.36,113.94],[22.41,113.92],[22.47,113.96]],
+      [[22.29,114.13],[22.29,114.20],[22.28,114.25],[22.24,114.25],[22.20,114.22],[22.22,114.19],[22.24,114.16],[22.25,114.13]],
+      [[22.33,113.90],[22.35,114.03],[22.31,114.05],[22.26,114.01],[22.22,113.92],[22.20,113.85],[22.25,113.85]],
+      [[22.22,114.02],[22.21,114.04],[22.19,114.03],[22.20,114.01]],
+      [[22.24,114.10],[22.23,114.14],[22.19,114.14],[22.19,114.11]]
+    ];
+
+    function renderHKMap() {
+      const svg = document.getElementById('hkMap');
+      const tc = themeColors();
+      const land = HK_SHAPES.map((poly) => {
+        const d = poly.map((pt, i) => {
+          const [x, y] = projectHK(pt[0], pt[1]);
+          return `${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`;
+        }).join(' ') + ' Z';
+        return `<path d="${d}" fill="${tc.landFill}" stroke="${tc.landStroke}" stroke-width="1.4" stroke-linejoin="round" />`;
+      }).join('');
+
+      const ordered = [...STATIONS].sort((a, b) => (a.name === state.selectedStation ? 1 : b.name === state.selectedStation ? -1 : 0));
+
+      const nodes = ordered.map((s) => {
+        const [x, y] = projectHK(s.lat, s.lon);
+        const vis = state.regionFilter === 'all' || s.region === state.regionFilter;
+        const sel = s.name === state.selectedStation;
+        const col = thermalDotColor(s.temp);
+        return `
+          <g class="cursor-pointer" data-map-st="${s.name}" opacity="${vis ? 1 : 0.18}">
+            ${sel ? `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="10" fill="none" stroke="${col}" stroke-width="2" class="pulse-ring" />` : ''}
+            <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${sel ? 9 : 6}" fill="${col}" stroke="${state.theme === 'swiss' ? '#f4f1ea' : '#ffffff'}" stroke-width="${sel ? 2.5 : 1.4}" />
+            ${sel ? `
+              <g>
+                <rect x="${Math.min(410, Math.max(8, x - 58)).toFixed(1)}" y="${Math.max(8, y - 36).toFixed(1)}"
+                      width="116" height="24" rx="${state.theme === 'swiss' ? 0 : 12}"
+                      fill="${tc.calloutBg}" stroke="${tc.calloutStroke}" />
+                <text x="${(Math.min(410, Math.max(8, x - 58)) + 58).toFixed(1)}" y="${(Math.max(8, y - 36) + 16).toFixed(1)}"
+                      text-anchor="middle" fill="${tc.calloutText}" font-size="12" font-weight="700">
+                  ${s.name} ${fmtT(s.temp)}
+                </text>
+              </g>` : ''}
+          </g>`;
+      }).join('');
+
+      svg.innerHTML = `${land}${nodes}`;
+      svg.querySelectorAll('[data-map-st]').forEach((el) => {
+        el.addEventListener('click', () => {
+          state.selectedStation = el.getAttribute('data-map-st');
+          state.activeScene = 'today';
+          renderAll();
+        });
+      });
+
+      const cur = STATIONS.find((s) => s.name === state.selectedStation) || STATIONS[0];
+      document.getElementById('mapSelectedName').textContent = `${cur.name}（${cur.area}）`;
+      document.getElementById('mapSelectedTemp').textContent = fmtT(cur.temp, true);
+
+      const list = state.regionFilter === 'all' ? STATIONS : STATIONS.filter((s) => s.region === state.regionFilter);
+      const grid = document.getElementById('stationGrid');
+      grid.innerHTML = list.map((s) => {
+        const active = s.name === state.selectedStation;
+        return `
+          <button type="button" data-st-chip="${s.name}" class="px-2 py-1.5 text-xs flex items-center justify-between gap-1 cursor-pointer"
+                  style="background:${active ? 'var(--accent)' : 'var(--panel-alt)'};color:${active ? 'var(--accent-fg)' : 'var(--ink)'};border:1px solid ${active ? 'var(--accent)' : 'var(--border-soft)'};border-radius:var(--pill-radius)">
+            <span class="truncate font-semibold">${s.name}</span>
+            <strong class="mono shrink-0">${fmtT(s.temp)}</strong>
+          </button>`;
+      }).join('');
+
+      grid.querySelectorAll('[data-st-chip]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.selectedStation = btn.getAttribute('data-st-chip');
+          state.activeScene = 'today';
+          renderAll();
+        });
+      });
+
+      document.querySelectorAll('#regionFilters [data-region]').forEach((b) => {
+        b.classList.toggle('active', b.getAttribute('data-region') === state.regionFilter);
+      });
+    }
+
+    function renderForecastList() {
+      const el = document.getElementById('forecastList');
+      const lo = Math.min(...FORECAST.map((d) => d.min));
+      const hi = Math.max(...FORECAST.map((d) => d.max));
+      const span = Math.max(1, hi - lo);
+      const tc = themeColors();
+
+      el.innerHTML = FORECAST.map((d, i) => {
+        const active = String(state.activeScene) === String(i);
+        const left = ((d.min - lo) / span) * 100;
+        const width = ((d.max - d.min) / span) * 100;
+        return `
+          <button type="button" class="f-row ${active ? 'active' : ''}" data-day-i="${i}">
+            <div class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="mono text-sm font-extrabold">${d.date}</span>
+                  <span class="text-sm font-bold">${d.wk}</span>
+                  ${d.hol ? `<span class="text-xs font-bold px-1.5 py-0.5" style="border:1px solid var(--border-soft);border-radius:var(--pill-radius)">${d.hol}</span>` : ''}
+                  ${d.min === lo ? `<span class="text-xs font-bold px-1.5 py-0.5" style="background:var(--accent-2);color:#fff;border-radius:var(--pill-radius)">最凍</span>` : ''}
+                  ${d.max === hi ? `<span class="text-xs font-bold px-1.5 py-0.5" style="background:var(--accent);color:var(--accent-fg);border-radius:var(--pill-radius)">最熱</span>` : ''}
+                </div>
+                <div class="text-xs truncate mt-0.5" style="color:var(--ink-soft)">${d.desc}</div>
+              </div>
+              <div class="text-right mono shrink-0">
+                <div class="text-sm font-extrabold">
+                  <span style="color:${tc.lo}">${fmtT(d.min)}</span>
+                  <span style="color:var(--ink-dim)">/</span>
+                  <span>${fmtT(d.max)}</span>
+                </div>
+                <div class="text-xs" style="color:var(--ink-dim)">${d.minrh}–${d.maxrh}%</div>
+              </div>
+            </div>
+            <div class="mt-2 h-2 w-full relative overflow-hidden" style="background:var(--border-soft);border-radius:var(--pill-radius)">
+              <span class="absolute top-0 bottom-0" style="left:${left.toFixed(1)}%;width:${Math.max(10, width).toFixed(1)}%;background:linear-gradient(90deg,${tc.lo},${tc.hi});border-radius:var(--pill-radius)"></span>
+            </div>
+            ${active ? `
+              <div class="mt-2 pt-2 text-xs space-y-1" style="border-top:1px solid var(--border-soft);color:var(--ink-soft)">
+                <div><strong style="color:var(--ink)">🌬️ 風勢：</strong>${d.wind}</div>
+                <div><strong style="color:var(--ink)">🧥 穿衣：</strong>${d.dress}（${d.dressSub}）</div>
+              </div>` : ''}
+          </button>`;
+      }).join('');
+
+      el.querySelectorAll('[data-day-i]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.activeScene = btn.getAttribute('data-day-i');
+          renderAll();
+        });
+      });
+    }
+
+    function applyTheme(t) {
+      state.theme = t;
+      document.getElementById('appRoot').setAttribute('data-theme', t);
+      document.querySelectorAll('#themeTabs [data-set-theme]').forEach((btn) => {
+        const isAct = btn.getAttribute('data-set-theme') === t;
+        btn.classList.toggle('active', isAct);
+        btn.setAttribute('aria-selected', String(isAct));
+      });
+      renderAll();
+    }
+
+    function renderAll() {
+      renderHero();
+      renderHourly();
+      renderTrendChart();
+      renderHKMap();
+      renderForecastList();
+    }
+
+    // =========================================================================
+    // 6. EVENT BINDINGS & ANIMATION LOOP
+    // =========================================================================
+    document.querySelectorAll('#themeTabs [data-set-theme]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.manualTheme = true;
+        applyTheme(btn.getAttribute('data-set-theme'));
+      });
+    });
+
+    document.getElementById('unitBtn').addEventListener('click', (e) => {
+      state.unit = state.unit === 'C' ? 'F' : 'C';
+      e.currentTarget.textContent = `°${state.unit}`;
+      renderAll();
+    });
+
+    document.querySelectorAll('#sceneButtons [data-scene]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.activeScene = btn.getAttribute('data-scene');
+        renderAll();
+      });
+    });
+
+    document.getElementById('hourTabXmas').addEventListener('click', () => {
+      state.hourSet = 'xmas';
+      state.selectedHourIdx = 0;
+      renderHourly();
+    });
+
+    document.getElementById('hourTabFreeze').addEventListener('click', () => {
+      state.hourSet = 'freeze';
+      state.selectedHourIdx = 0;
+      renderHourly();
+    });
+
+    document.querySelectorAll('#regionFilters [data-region]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.regionFilter = btn.getAttribute('data-region');
+        renderHKMap();
+      });
+    });
+
+    // Host themechange listener (defaults to Cyber on dark host, Swiss on light host until manually switched)
+    function syncHostTheme() {
+      if (state.manualTheme) return;
+      const isDark = document.documentElement.classList.contains('dark');
+      applyTheme(isDark ? 'cyber' : 'swiss');
+    }
+    window.addEventListener('themechange', syncHostTheme);
+
+    window.addEventListener('resize', () => {
+      resizeBg();
+    });
+
+    // Master Animation Loop
+    function masterLoop(ts) {
+      drawBg(ts);
+      requestAnimationFrame(masterLoop);
+    }
+
+    resizeBg();
+    syncHostTheme();
+    renderAll();
+    requestAnimationFrame(masterLoop);
+  </script>
+</body>
+</html>
